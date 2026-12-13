@@ -8,24 +8,25 @@
    Env: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
    ═══════════════════════════════════════════════════════════ */
 
-// n8n is hosted on Railway (migrated off Wisdom's local Docker 2026-12-12) at
-// this custom domain — webhook paths must be absolute, since a relative path
-// would resolve against the OS's own domain instead of n8n's.
+// n8n is hosted on Railway (DNS cutover from Wisdom's local Docker completed
+// 2026-12-13 — the custom domain now genuinely points at Railway) — webhook
+// paths must be absolute, since a relative path would resolve against the
+// OS's own domain instead of n8n's.
 const N8N_PUBLIC_URL = "https://n8n.wseailab.com";
 
 const AGENTS = [
-  { name: "WIZZY Lite (GM)", workflowId: "C4MOYQN92oy3JTD1", webhookPath: null, schedule: "Weekly Mon 7AM + on demand", role: "General Manager" },
-  { name: "Sales Agent", workflowId: "QJKetqmxuE3zvTqo", webhookPath: N8N_PUBLIC_URL + "/webhook/run-sales", schedule: "Tuesdays 8AM" },
-  { name: "Onboarding Agent", workflowId: "6tePdj2WaGdp6Zct", webhookPath: N8N_PUBLIC_URL + "/webhook/onboarding", schedule: "On demand" },
-  { name: "Finance — Expense Logger", workflowId: "yNo8rqD9GfIyO2ti", webhookPath: N8N_PUBLIC_URL + "/webhook/expense", schedule: "On demand" },
-  { name: "Finance — Monthly P&L", workflowId: "616qAZ5LxDiRoCUT", webhookPath: N8N_PUBLIC_URL + "/webhook/monthly-pnl", schedule: "End of month" },
-  { name: "Finance — Monthly Invoices", workflowId: "XBPv2NSMl8Ng5xGo", webhookPath: N8N_PUBLIC_URL + "/webhook/monthly-invoices", schedule: "1st of month 9AM" },
-  { name: "Finance — Payment Webhook", workflowId: "EPJgFuuVLqfl2cFf", webhookPath: N8N_PUBLIC_URL + "/webhook/paystack-webhook", schedule: "On payment" },
-  { name: "Finance — Email Receipt Reader", workflowId: "QCNMdbdAtEBzzwEK", webhookPath: N8N_PUBLIC_URL + "/webhook/receipt-reader", schedule: "Daily 8AM" },
-  { name: "Operations Agent", workflowId: "bmLyIxoUzrBeYwkR", webhookPath: N8N_PUBLIC_URL + "/webhook/briefing", schedule: "Mon 7AM / Daily midnight" },
-  { name: "PostPilot (Content Engine)", workflowId: "Sfjcc9ybRZxTmD1n", webhookPath: null, schedule: "Daily" },
-  { name: "Product Sync Agent", workflowId: "NyDEKPIxWhREfktA", webhookPath: N8N_PUBLIC_URL + "/webhook/product-sync", schedule: "Every 6 hours" },
-  { name: "Telegram Bot", workflowId: "saVFVEueOwPYPz4M", webhookPath: null, schedule: "Every 30s (polling)" },
+  { name: "WIZZY Lite (GM)", workflowId: "OG5ZojcLsXRXDcsO", webhookPath: null, schedule: "Weekly Mon 7AM + on demand", role: "General Manager" },
+  { name: "Sales Agent", workflowId: "KzWIcxHYiRE7CnFW", webhookPath: N8N_PUBLIC_URL + "/webhook/run-sales", schedule: "Tuesdays 8AM" },
+  { name: "Onboarding Agent", workflowId: "g173fiaws6yHW8G9", webhookPath: N8N_PUBLIC_URL + "/webhook/onboarding", schedule: "On demand" },
+  { name: "Finance — Expense Logger", workflowId: "vruoWNTAPckrFs2p", webhookPath: N8N_PUBLIC_URL + "/webhook/expense", schedule: "On demand" },
+  { name: "Finance — Monthly P&L", workflowId: "enwGx5Je9e82BVRF", webhookPath: N8N_PUBLIC_URL + "/webhook/monthly-pnl", schedule: "End of month" },
+  { name: "Finance — Monthly Invoices", workflowId: "BsGpdKRGk5HV6Q5t", webhookPath: N8N_PUBLIC_URL + "/webhook/monthly-invoices", schedule: "1st of month 9AM" },
+  { name: "Finance — Payment Webhook", workflowId: "4ParFA0unb7otZRd", webhookPath: N8N_PUBLIC_URL + "/webhook/paystack-webhook", schedule: "On payment" },
+  { name: "Finance — Email Receipt Reader", workflowId: "HfPUkhLsjRaiEhaL", webhookPath: N8N_PUBLIC_URL + "/webhook/receipt-reader", schedule: "Daily 8AM" },
+  { name: "Operations Agent", workflowId: "OkHzPJn8kR5Irg5R", webhookPath: N8N_PUBLIC_URL + "/webhook/briefing", schedule: "Mon 7AM / Daily midnight" },
+  { name: "PostPilot (Content Engine)", workflowId: "m1hXO11LlYSpQDas", webhookPath: null, schedule: "Daily" },
+  { name: "Product Sync Agent", workflowId: "gWgXwtPhu2mkmt20", webhookPath: N8N_PUBLIC_URL + "/webhook/product-sync", schedule: "Every 6 hours" },
+  { name: "Telegram Bot", workflowId: "ppNxAu4vuZmrXqlQ", webhookPath: null, schedule: "Every 30s (polling)" },
 ];
 
 exports.handler = async function (event) {
