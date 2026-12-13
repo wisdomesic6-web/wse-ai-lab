@@ -10361,7 +10361,7 @@ async function loadLeads() {
   const list = document.getElementById('leadsList');
   list.innerHTML = '<div style="padding:16px;color:var(--muted);">Loading leads...</div>';
   try {
-    const res = await fetch('/api/prospecting');
+    const res = await fetch('/api/agents?leads=1');
     if (!res.ok) throw new Error('Failed to load leads');
     const data = await res.json();
     LEADS = data.leads || [];
@@ -10421,7 +10421,7 @@ async function approveLead(id) {
   const subject = document.getElementById('lead-subject-' + id).value;
   const body = document.getElementById('lead-body-' + id).value;
   try {
-    const res = await fetch('/api/prospecting', {
+    const res = await fetch('/api/agents', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ id, action: 'approve', email, subject, body }),
@@ -10439,7 +10439,7 @@ async function approveLead(id) {
 async function rejectLead(id) {
   if (!confirm('Reject this lead? It will not be contacted.')) return;
   try {
-    const res = await fetch('/api/prospecting', {
+    const res = await fetch('/api/agents', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ id, action: 'reject' }),

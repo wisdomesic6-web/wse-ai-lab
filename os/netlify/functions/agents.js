@@ -1,11 +1,17 @@
 /* ═══════════════════════════════════════════════════════════
    WSE Lab Consult OS — Agents data API
-   (agent registry, activity logs, monthly expenses)
+   (agent registry, activity logs, monthly expenses, and the Sales
+   Agent's scraped-lead approval queue)
 
    Backed by Supabase (service-role, server-side, behind Basic Auth).
-     GET → { agents, logs, expenses }
+     GET   → { agents, logs, expenses }
+     GET   ?leads=1 (or leads=all) → { leads: [...] }  (default: pending only)
+     PATCH → body { id, action: 'approve'|'reject', email?, subject?, body? }
+             Approves/rejects a scraped lead's drafted outreach email —
+             see leads=1 above. Lives here (not its own function file)
+             because Vercel's Hobby plan caps serverless functions at 12.
 
-   Env: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
+   Env: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, N8N_SEND_LEAD_WEBHOOK_URL
    ═══════════════════════════════════════════════════════════ */
 
 // n8n is hosted on Railway (DNS cutover from Wisdom's local Docker completed
@@ -29,6 +35,47 @@ const AGENTS = [
   { name: "Telegram Bot", workflowId: "ppNxAu4vuZmrXqlQ", webhookPath: null, schedule: "Every 30s (polling)" },
 ];
 
+// ── Scraped-lead draft encoding ──
+// agent_leads has no separate subject column, so the drafted email is
+// stored as one text column using this convention.
+const SUBJECT_PREFIX = "Subject: ";
+
+function splitDraft(outreachEmail) {
+  const text = outreachEmail || "";
+  if (text.startsWith(SUBJECT_PREFIX)) {
+    const nl = text.indexOf("\n\n");
+    if (nl !== -1) {
+      return { subject: text.slice(SUBJECT_PREFIX.length, nl), body: text.slice(nl + 2) };
+    }
+  }
+  return { subject: "", body: text };
+}
+
+function joinDraft(subject, body) {
+  return subject ? `${SUBJECT_PREFIX}${subject}\n\n${body || ""}` : body || "";
+}
+
+function leadToClient(r) {
+  const { subject, body } = splitDraft(r.outreach_email);
+  return {
+    id: r.id,
+    businessName: r.business_name,
+    website: r.website,
+    phone: r.phone,
+    email: r.email,
+    location: r.location,
+    googleRating: r.google_rating,
+    reviewCount: r.review_count,
+    tier: r.score,
+    subject,
+    body,
+    notes: r.notes,
+    status: r.status,
+    createdAt: r.created_at,
+    followedUpAt: r.followed_up_at,
+  };
+}
+
 exports.handler = async function (event) {
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -46,17 +93,77 @@ exports.handler = async function (event) {
   };
 
   try {
-    if (event.httpMethod !== "GET") return json(405, { error: "Method not allowed." });
+    const method = event.httpMethod;
+    const qs = event.queryStringParameters || {};
 
-    const now = new Date();
-    const monthStart = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-01`;
+    if (method === "GET" && qs.leads) {
+      const filter = qs.leads === "all" ? "" : "&status=eq.pending";
+      const rows = await rest(`agent_leads?select=*&order=created_at.desc${filter}`);
+      return json(200, { leads: rows.map(leadToClient) });
+    }
 
-    const [logs, expenses] = await Promise.all([
-      rest("agent_logs?select=*&order=run_at.desc&limit=30"),
-      rest(`agent_expenses?select=*&expense_date=gte.${monthStart}&order=expense_date.desc`),
-    ]);
+    if (method === "GET") {
+      const now = new Date();
+      const monthStart = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-01`;
 
-    return json(200, { agents: AGENTS, logs, expenses });
+      const [logs, expenses] = await Promise.all([
+        rest("agent_logs?select=*&order=run_at.desc&limit=30"),
+        rest(`agent_expenses?select=*&expense_date=gte.${monthStart}&order=expense_date.desc`),
+      ]);
+
+      return json(200, { agents: AGENTS, logs, expenses });
+    }
+
+    if (method === "PATCH") {
+      const body = JSON.parse(event.body || "{}");
+      const { id, action } = body;
+      if (!id || !["approve", "reject"].includes(action)) {
+        return json(400, { error: "Need id and action ('approve'|'reject')." });
+      }
+
+      const [existing] = await rest(`agent_leads?id=eq.${encodeURIComponent(id)}&select=*`);
+      if (!existing) return json(404, { error: "Lead not found." });
+
+      if (action === "reject") {
+        await rest(`agent_leads?id=eq.${encodeURIComponent(id)}`, {
+          method: "PATCH", body: JSON.stringify({ status: "rejected" }),
+        });
+        return json(200, { ok: true, status: "rejected" });
+      }
+
+      // approve
+      const email = (body.email || existing.email || "").trim();
+      if (!email) {
+        return json(400, { error: "This lead has no email address on file — add one before approving." });
+      }
+      const current = splitDraft(existing.outreach_email);
+      const subject = body.subject != null ? body.subject : current.subject;
+      const draftBody = body.body != null ? body.body : current.body;
+      if (!draftBody.trim()) {
+        return json(400, { error: "Draft email body is empty — write one before approving." });
+      }
+
+      await rest(`agent_leads?id=eq.${encodeURIComponent(id)}`, {
+        method: "PATCH",
+        body: JSON.stringify({ email, outreach_email: joinDraft(subject, draftBody), status: "approved" }),
+      });
+
+      const sendWebhook = process.env.N8N_SEND_LEAD_WEBHOOK_URL;
+      if (!sendWebhook) {
+        return json(200, { ok: true, status: "approved", warning: "N8N_SEND_LEAD_WEBHOOK_URL not configured — saved as approved, but nothing was triggered to send it." });
+      }
+      const triggerRes = await fetch(sendWebhook, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ leadId: id }),
+      });
+      if (!triggerRes.ok) {
+        return json(502, { error: `Approved, but the send trigger failed (${triggerRes.status}). It will stay in "approved" status — retry or check the n8n workflow.` });
+      }
+      return json(200, { ok: true, status: "approved" });
+    }
+
+    return json(405, { error: "Method not allowed." });
   } catch (err) {
     return json(502, { error: String(err.message || err) });
   }
