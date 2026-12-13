@@ -2664,6 +2664,10 @@ html[data-density="compact"] { font-size: 14.5px; }
 
   <div class="nav-group">
     <div class="nav-section-label">Growth</div>
+    <div class="nav-item" data-page="leads" onclick="showPage('leads')">
+      <div class="nav-ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg></div>
+      Leads
+    </div>
     <div class="nav-item" data-page="affiliates" onclick="showPage('affiliates')">
       <div class="nav-ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 007 0l3-3a5 5 0 00-7-7l-1.5 1.5"/><path d="M14 11a5 5 0 00-7 0l-3 3a5 5 0 007 7l1.5-1.5"/></svg></div>
       Affiliates
@@ -4761,6 +4765,48 @@ html[data-density="compact"] { font-size: 14.5px; }
 </div>
 </div>
 
+<div class="view" id="view-leads">
+<div class="main">
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="hamburger" onclick="openSidebar()" aria-label="Open menu">
+        <span></span><span></span><span></span>
+      </button>
+      <div class="page-h" id="pageTitle">Leads</div>
+    </div>
+    <div class="topbar-right">
+      <div class="tb-av">SA</div>
+    </div>
+  </header>
+  <div class="content">
+
+    <div class="metrics-row" style="margin-bottom:20px;flex-wrap:wrap;gap:16px;">
+      <div class="metric-card" style="flex:1;min-width:160px;">
+        <div class="mc-label">Pending review</div>
+        <div class="mc-val" id="leadsPendingCount">0</div>
+      </div>
+      <div class="metric-card" style="flex:1;min-width:160px;border-color:rgba(255,71,87,0.3);">
+        <div class="mc-label">Hot</div>
+        <div class="mc-val" id="leadsHotCount">0</div>
+      </div>
+      <div class="metric-card" style="flex:1;min-width:160px;border-color:rgba(255,171,0,0.3);">
+        <div class="mc-label">Warm</div>
+        <div class="mc-val" id="leadsWarmCount">0</div>
+      </div>
+    </div>
+
+    <div class="card" style="padding:0;">
+      <div style="padding:16px 22px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;">
+        <div style="font-weight:600;font-size:14px;">Drafted outreach — awaiting your approval</div>
+        <button class="btn-ghost-sm" onclick="loadLeads()">Refresh</button>
+      </div>
+      <div id="leadsList"></div>
+    </div>
+
+  </div>
+</div>
+</div>
+
 <div class="view" id="view-settings" data-built="true">
 <div class="main">
   <header class="topbar">
@@ -5175,6 +5221,7 @@ const PAGE_TITLES = {
   businesses: 'Businesses',
   tasks:      'Tasks',
   crm:        'CRM',
+  leads:      'Leads',
   pipeline:   'Pipeline',
   bookings:   'Bookings',
   workflows:  'Workflows',
@@ -10183,6 +10230,7 @@ window.showPage = function(id) {
   if (id === 'workflows' && !window._wfInit)   { renderWorkflows();   window._wfInit = true; }
   if (id === 'ai-engine' && !window._aiInit)   { renderAITemplates(); if (typeof loadAIStats === 'function') loadAIStats(); else setTimeout(buildAIUsageChart, 100); window._aiInit = true; }
   if (id === 'agents'    && !window._agInit)   { loadAgents(); window._agInit = true; }
+  if (id === 'leads'     && !window._leadsInit) { loadLeads(); window._leadsInit = true; }
 };
 
 </script>
@@ -10295,4 +10343,124 @@ async function runAgent(webhookPath) {
     alert('Error: ' + e.message);
   }
 }
+</script>
+
+<script>
+/* ═══ Leads Module (Sales Agent outreach approval) ═══ */
+const _leadsEsc = _agEsc;
+let LEADS = [];
+
+function tierColor(tier) {
+  const t = (tier || '').toLowerCase();
+  if (t === 'hot') return 'var(--red)';
+  if (t === 'warm') return 'var(--amber)';
+  return 'var(--muted)';
+}
+
+async function loadLeads() {
+  const list = document.getElementById('leadsList');
+  list.innerHTML = '<div style="padding:16px;color:var(--muted);">Loading leads...</div>';
+  try {
+    const res = await fetch('/api/prospecting');
+    if (!res.ok) throw new Error('Failed to load leads');
+    const data = await res.json();
+    LEADS = data.leads || [];
+    renderLeads();
+  } catch (err) {
+    list.innerHTML = '<div style="padding:16px;color:var(--red);">Failed to load: ' + _leadsEsc(err.message) + '</div>';
+  }
+}
+
+function renderLeads() {
+  const esc = _leadsEsc;
+  const list = document.getElementById('leadsList');
+  const hot = LEADS.filter(l => (l.tier || '').toLowerCase() === 'hot').length;
+  const warm = LEADS.filter(l => (l.tier || '').toLowerCase() === 'warm').length;
+  document.getElementById('leadsPendingCount').textContent = LEADS.length;
+  document.getElementById('leadsHotCount').textContent = hot;
+  document.getElementById('leadsWarmCount').textContent = warm;
+
+  if (LEADS.length === 0) {
+    list.innerHTML = '<div style="padding:16px;color:var(--muted);">Nothing pending — the Sales Agent will drop new leads here after its next run.</div>';
+    return;
+  }
+
+  list.innerHTML = LEADS.map(l => {
+    const hasEmail = !!(l.email && l.email.trim());
+    return '<div style="padding:16px 22px;border-bottom:1px solid var(--border);" id="lead-' + esc(l.id) + '">'
+      + '<div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px;">'
+      + '<div>'
+      + '<span style="font-weight:600;font-size:14px;">' + esc(l.businessName || 'Unknown business') + '</span>'
+      + ' <span style="font-size:10px;font-weight:700;padding:3px 8px;border-radius:10px;text-transform:uppercase;letter-spacing:0.06em;background:' + tierColor(l.tier) + ';color:#fff;">' + esc((l.tier || '').toUpperCase()) + '</span>'
+      + '</div>'
+      + '<div style="font-size:12px;color:var(--muted);">' + esc(l.website || '') + (l.phone ? ' · ' + esc(l.phone) : '') + '</div>'
+      + '</div>'
+      + (l.notes ? '<div style="font-size:12px;color:var(--muted);margin-top:4px;">' + esc(l.notes) + '</div>' : '')
+      + '<div style="margin-top:10px;">'
+      + '<label style="font-size:11px;color:var(--muted);">Send to email' + (hasEmail ? '' : ' — not found on their site, enter one to approve') + '</label>'
+      + '<input type="email" id="lead-email-' + esc(l.id) + '" value="' + esc(l.email || '') + '" placeholder="contact@business.com" style="width:100%;margin-top:4px;padding:8px 10px;background:var(--surface);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:13px;">'
+      + '</div>'
+      + '<div style="margin-top:10px;">'
+      + '<label style="font-size:11px;color:var(--muted);">Subject</label>'
+      + '<input type="text" id="lead-subject-' + esc(l.id) + '" value="' + esc(l.subject || '') + '" style="width:100%;margin-top:4px;padding:8px 10px;background:var(--surface);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:13px;">'
+      + '</div>'
+      + '<div style="margin-top:10px;">'
+      + '<label style="font-size:11px;color:var(--muted);">Draft email</label>'
+      + '<textarea id="lead-body-' + esc(l.id) + '" rows="5" style="width:100%;margin-top:4px;padding:8px 10px;background:var(--surface);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:13px;font-family:inherit;resize:vertical;">' + esc(l.body || '') + '</textarea>'
+      + '</div>'
+      + '<div style="margin-top:10px;display:flex;gap:8px;">'
+      + '<button class="btn-primary" style="font-size:12px;padding:7px 13px" onclick="approveLead(\'' + esc(l.id) + '\')">Approve + Send</button>'
+      + '<button class="btn-ghost-sm" onclick="rejectLead(\'' + esc(l.id) + '\')">Reject</button>'
+      + '</div>'
+      + '</div>';
+  }).join('');
+}
+
+async function approveLead(id) {
+  const email = document.getElementById('lead-email-' + id).value.trim();
+  const subject = document.getElementById('lead-subject-' + id).value;
+  const body = document.getElementById('lead-body-' + id).value;
+  try {
+    const res = await fetch('/api/prospecting', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id, action: 'approve', email, subject, body }),
+    });
+    const data = await res.json();
+    if (!res.ok) { alert(data.error || 'Approve failed'); return; }
+    if (data.warning) alert(data.warning);
+    LEADS = LEADS.filter(l => l.id !== id);
+    renderLeads();
+  } catch (e) {
+    alert('Error: ' + e.message);
+  }
+}
+
+async function rejectLead(id) {
+  if (!confirm('Reject this lead? It will not be contacted.')) return;
+  try {
+    const res = await fetch('/api/prospecting', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id, action: 'reject' }),
+    });
+    const data = await res.json();
+    if (!res.ok) { alert(data.error || 'Reject failed'); return; }
+    LEADS = LEADS.filter(l => l.id !== id);
+    renderLeads();
+  } catch (e) {
+    alert('Error: ' + e.message);
+  }
+}
+
+/* Deep link support: ?page=leads jumps straight to a page on load (used by
+   the Sales Agent's Telegram briefing link). */
+(function () {
+  const target = new URLSearchParams(window.location.search).get('page');
+  if (target && PAGE_TITLES[target]) {
+    const go = () => showPage(target);
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go);
+    else go();
+  }
+})();
 </script>
