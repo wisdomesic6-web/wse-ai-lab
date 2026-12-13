@@ -10348,7 +10348,7 @@ async function runAgent(webhookPath) {
 <script>
 /* ═══ Leads Module (Sales Agent outreach approval) ═══ */
 const _leadsEsc = _agEsc;
-let LEADS = [];
+let PROSPECT_LEADS = [];
 
 function tierColor(tier) {
   const t = (tier || '').toLowerCase();
@@ -10364,7 +10364,7 @@ async function loadLeads() {
     const res = await fetch('/api/agents?leads=1');
     if (!res.ok) throw new Error('Failed to load leads');
     const data = await res.json();
-    LEADS = data.leads || [];
+    PROSPECT_LEADS = data.leads || [];
     renderLeads();
   } catch (err) {
     list.innerHTML = '<div style="padding:16px;color:var(--red);">Failed to load: ' + _leadsEsc(err.message) + '</div>';
@@ -10374,18 +10374,18 @@ async function loadLeads() {
 function renderLeads() {
   const esc = _leadsEsc;
   const list = document.getElementById('leadsList');
-  const hot = LEADS.filter(l => (l.tier || '').toLowerCase() === 'hot').length;
-  const warm = LEADS.filter(l => (l.tier || '').toLowerCase() === 'warm').length;
-  document.getElementById('leadsPendingCount').textContent = LEADS.length;
+  const hot = PROSPECT_LEADS.filter(l => (l.tier || '').toLowerCase() === 'hot').length;
+  const warm = PROSPECT_LEADS.filter(l => (l.tier || '').toLowerCase() === 'warm').length;
+  document.getElementById('leadsPendingCount').textContent = PROSPECT_LEADS.length;
   document.getElementById('leadsHotCount').textContent = hot;
   document.getElementById('leadsWarmCount').textContent = warm;
 
-  if (LEADS.length === 0) {
+  if (PROSPECT_LEADS.length === 0) {
     list.innerHTML = '<div style="padding:16px;color:var(--muted);">Nothing pending — the Sales Agent will drop new leads here after its next run.</div>';
     return;
   }
 
-  list.innerHTML = LEADS.map(l => {
+  list.innerHTML = PROSPECT_LEADS.map(l => {
     const hasEmail = !!(l.email && l.email.trim());
     return '<div style="padding:16px 22px;border-bottom:1px solid var(--border);" id="lead-' + esc(l.id) + '">'
       + '<div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px;">'
@@ -10429,7 +10429,7 @@ async function approveLead(id) {
     const data = await res.json();
     if (!res.ok) { alert(data.error || 'Approve failed'); return; }
     if (data.warning) alert(data.warning);
-    LEADS = LEADS.filter(l => l.id !== id);
+    PROSPECT_LEADS = PROSPECT_LEADS.filter(l => l.id !== id);
     renderLeads();
   } catch (e) {
     alert('Error: ' + e.message);
@@ -10446,7 +10446,7 @@ async function rejectLead(id) {
     });
     const data = await res.json();
     if (!res.ok) { alert(data.error || 'Reject failed'); return; }
-    LEADS = LEADS.filter(l => l.id !== id);
+    PROSPECT_LEADS = PROSPECT_LEADS.filter(l => l.id !== id);
     renderLeads();
   } catch (e) {
     alert('Error: ' + e.message);
