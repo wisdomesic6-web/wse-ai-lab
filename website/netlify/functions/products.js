@@ -1,7 +1,13 @@
 /* ═══════════════════════════════════════════════════════════
-   WSE Lab Consult — Products Catalog API
+   WSE Lab Consult — Products Catalog API (Netlify only, not live)
    Returns the canonical product list as JSON.
-   Used by the Product Sync Agent to keep the OS in sync.
+
+   NOT deployed in production: the live site runs on Vercel, where a
+   serverless function here would push the project over the Hobby
+   plan's 12-function cap. The actual source the Product Sync Agent
+   reads is ../../products.json (a static file, no function slot
+   needed) — keep that file's PRODUCTS data in sync with this one by
+   hand if either changes.
 
    GET → { products: [...] }
    ═══════════════════════════════════════════════════════════ */
