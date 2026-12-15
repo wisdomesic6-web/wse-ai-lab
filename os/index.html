@@ -4804,6 +4804,14 @@ html[data-density="compact"] { font-size: 14.5px; }
       <div id="leadsList"></div>
     </div>
 
+    <div class="card" style="padding:0;margin-top:20px;">
+      <div style="padding:16px 22px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;">
+        <div style="font-weight:600;font-size:14px;">WhatsApp — customer messages</div>
+        <button class="btn-ghost-sm" onclick="loadWhatsAppInbox()">Refresh</button>
+      </div>
+      <div id="whatsappInboxList" style="padding:16px 22px;color:var(--text3);font-size:13px;">Not connected yet — see Settings &rarr; Integrations.</div>
+    </div>
+
   </div>
 </div>
 </div>
@@ -4980,25 +4988,25 @@ html[data-density="compact"] { font-size: 14.5px; }
               <div class="int-name">n8n</div>
               <span class="badge-pill green">Connected</span>
             </div>
-            <div class="int-card">
+            <div class="int-card" id="int-card-whatsapp">
               <div class="int-logo" style="background:rgba(37,211,102,0.12);color:#25D366;">WA</div>
               <div class="int-name">WhatsApp</div>
-              <button class="btn-ghost-sm">Connect</button>
+              <span class="badge-pill amber" id="int-whatsapp-status">Checking&hellip;</span>
             </div>
             <div class="int-card">
               <div class="int-logo" style="background:rgba(244,162,27,0.12);color:var(--amber);">GS</div>
               <div class="int-name">Google Sheets</div>
               <button class="btn-ghost-sm">Connect</button>
             </div>
-            <div class="int-card">
+            <div class="int-card" id="int-card-telegram">
               <div class="int-logo" style="background:rgba(159,120,250,0.12);color:var(--purple);">TG</div>
               <div class="int-name">Telegram</div>
-              <button class="btn-ghost-sm">Connect</button>
+              <span class="badge-pill amber" id="int-telegram-status">Checking&hellip;</span>
             </div>
-            <div class="int-card">
+            <div class="int-card" id="int-card-paystack">
               <div class="int-logo" style="background:rgba(255,79,120,0.12);color:var(--red);">PS</div>
               <div class="int-name">Paystack</div>
-              <button class="btn-ghost-sm">Configure</button>
+              <span class="badge-pill amber" id="int-paystack-status">Checking&hellip;</span>
             </div>
           </div>
         </div>
@@ -8817,10 +8825,40 @@ document.addEventListener('DOMContentLoaded', function() {
       badge('cfg-paystack', st.paystack);
       const sb = document.getElementById('int-supabase-status');
       if (sb) { const on = st.supabase_url && st.supabase_service_role; sb.textContent = on ? 'Connected' : 'Not set'; sb.className = 'badge-pill ' + (on ? 'green' : 'amber'); }
+      setIntCardStatus('telegram', st.telegram);
+      setIntCardStatus('paystack', st.paystack);
+      setIntCardStatus('whatsapp', st.whatsapp);
+      if (st.whatsapp) loadWhatsAppInbox();
     } catch (e) {
       console.warn('[Settings] config unavailable:', e.message);
       badgeIds.forEach((id) => { const el = document.getElementById(id); if (el) el.textContent = '—'; });
       const sb = document.getElementById('int-supabase-status'); if (sb) { sb.textContent = 'Unknown'; sb.className = 'badge-pill amber'; }
+    }
+  }
+  function setIntCardStatus(key, on) {
+    const badge = document.getElementById('int-' + key + '-status');
+    const card = document.getElementById('int-card-' + key);
+    if (badge) { badge.textContent = on ? 'Connected' : 'Not set'; badge.className = 'badge-pill ' + (on ? 'green' : 'amber'); }
+    if (card) card.classList.toggle('connected', !!on);
+  }
+  async function loadWhatsAppInbox() {
+    const el = document.getElementById('whatsappInboxList');
+    if (!el) return;
+    try {
+      const res = await fetch('/.netlify/functions/agents?whatsapp=list', { headers: { Accept: 'application/json' } });
+      const d = await res.json();
+      const msgs = d.messages || [];
+      if (!msgs.length) { el.innerHTML = '<div style="padding:16px 0;color:var(--text3);font-size:13px;">No messages yet.</div>'; return; }
+      el.innerHTML = msgs.map((m) => `
+        <div style="padding:12px 0;border-bottom:1px solid var(--border);">
+          <div style="display:flex;justify-content:space-between;font-size:13px;">
+            <strong>${escHtml(m.contact_name || m.wa_id)}</strong>
+            <span style="color:var(--text3);">${new Date(m.created_at).toLocaleString()}</span>
+          </div>
+          <div style="font-size:13px;color:var(--text2);margin-top:4px;">${escHtml(m.body || '[' + m.message_type + ']')}</div>
+        </div>`).join('');
+    } catch (e) {
+      el.innerHTML = '<div style="padding:16px 0;color:var(--text3);font-size:13px;">Could not load WhatsApp messages.</div>';
     }
   }
 

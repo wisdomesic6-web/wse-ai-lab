@@ -11,8 +11,19 @@
              see leads=1 above. Lives here (not its own function file)
              because Vercel's Hobby plan caps serverless functions at 12.
 
-   Env: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, N8N_SEND_LEAD_WEBHOOK_URL
+     GET  ?channel=whatsapp → Meta webhook verification handshake
+     POST ?channel=whatsapp → Meta webhook: inbound customer message
+     GET  ?whatsapp=list    → { messages: [...] } for the OS inbox UI
+     Also folded in here for the same 12-function-cap reason. Register
+     the webhook URL in Meta's app dashboard as this function's URL
+     with ?channel=whatsapp appended.
+
+   Env: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, N8N_SEND_LEAD_WEBHOOK_URL,
+        WHATSAPP_VERIFY_TOKEN, WHATSAPP_ACCESS_TOKEN, WHATSAPP_PHONE_NUMBER_ID,
+        TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID
    ═══════════════════════════════════════════════════════════ */
+
+const { sendTelegramMessage } = require("../lib/telegram.js");
 
 // n8n is hosted on Railway (DNS cutover from Wisdom's local Docker completed
 // 2026-12-13 — the custom domain now genuinely points at Railway) — webhook
@@ -96,6 +107,32 @@ exports.handler = async function (event) {
     const method = event.httpMethod;
     const qs = event.queryStringParameters || {};
 
+    if (method === "GET" && qs.channel === "whatsapp") {
+      const verifyToken = process.env.WHATSAPP_VERIFY_TOKEN;
+      if (qs["hub.mode"] === "subscribe" && verifyToken && qs["hub.verify_token"] === verifyToken) {
+        return { statusCode: 200, headers: { "content-type": "text/plain" }, body: qs["hub.challenge"] || "" };
+      }
+      return json(403, { error: "Verification failed." });
+    }
+
+    if (method === "POST" && qs.channel === "whatsapp") {
+      const payload = JSON.parse(event.body || "{}");
+      const rows = extractWhatsAppMessages(payload);
+      for (const row of rows) {
+        await rest("whatsapp_messages", { method: "POST", body: JSON.stringify(row) });
+        const preview = (row.body || `[${row.message_type}]`).slice(0, 200);
+        await sendTelegramMessage(
+          `💬 <b>WhatsApp — ${escapeHtml(row.contact_name || row.wa_id)}</b>\n${escapeHtml(preview)}`
+        ).catch(() => {}); // Telegram failure shouldn't fail the webhook ack Meta expects
+      }
+      return json(200, { ok: true, received: rows.length });
+    }
+
+    if (method === "GET" && qs.whatsapp === "list") {
+      const rows = await rest("whatsapp_messages?select=*&order=created_at.desc&limit=100");
+      return json(200, { messages: rows });
+    }
+
     if (method === "GET" && qs.leads) {
       const filter = qs.leads === "all" ? "" : "&status=eq.pending";
       const rows = await rest(`agent_leads?select=*&order=created_at.desc${filter}`);
@@ -168,6 +205,37 @@ exports.handler = async function (event) {
     return json(502, { error: String(err.message || err) });
   }
 };
+
+// WhatsApp Cloud API webhook payload → flat rows ready for whatsapp_messages.
+// Shape: entry[].changes[].value.{ contacts[], messages[] }
+function extractWhatsAppMessages(payload) {
+  const rows = [];
+  for (const entry of payload.entry || []) {
+    for (const change of entry.changes || []) {
+      const value = change.value || {};
+      const contactsByWaId = {};
+      for (const c of value.contacts || []) contactsByWaId[c.wa_id] = c.profile && c.profile.name;
+
+      for (const m of value.messages || []) {
+        const text = m.text && m.text.body;
+        rows.push({
+          wa_id: m.from,
+          contact_name: contactsByWaId[m.from] || null,
+          direction: "in",
+          message_type: m.type || "text",
+          body: text || null,
+          status: "new",
+          raw: m,
+        });
+      }
+    }
+  }
+  return rows;
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+}
 
 function json(statusCode, body) {
   return {

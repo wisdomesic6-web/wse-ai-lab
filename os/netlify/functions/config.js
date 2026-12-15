@@ -22,6 +22,8 @@ exports.handler = async function (event) {
     os_password: !!process.env.OS_PASSWORD,
     anthropic: !!process.env.ANTHROPIC_API_KEY,
     paystack: !!(process.env.PAYSTACK_SECRET || process.env.PAYSTACK_SECRET_KEY),
+    telegram: !!(process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_CHAT_ID),
+    whatsapp: !!(process.env.WHATSAPP_ACCESS_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID),
   };
 
   if (!url || !key) {
