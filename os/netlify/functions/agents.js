@@ -23,7 +23,7 @@
         TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID
    ═══════════════════════════════════════════════════════════ */
 
-const { sendTelegramMessage } = require("../lib/telegram.js");
+const { sendTelegramMessage } = require("../../lib/telegram.js");
 
 // n8n is hosted on Railway (DNS cutover from Wisdom's local Docker completed
 // 2026-12-13 — the custom domain now genuinely points at Railway) — webhook
