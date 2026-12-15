@@ -109,9 +109,22 @@ async function safeEqual(a, b) {
 // secret check inside api/products.js (PRODUCTS_WEBHOOK_SECRET).
 const MACHINE_TO_MACHINE_POST_PATHS = new Set(["/api/products"]);
 
+// Meta's WhatsApp Cloud API webhook calls this URL directly (both the GET
+// verification handshake and POST message deliveries) and cannot supply
+// Basic Auth or any custom header. Scoped to exactly ?channel=whatsapp on
+// /api/agents — the handler itself requires a matching ?token= query param
+// (WHATSAPP_VERIFY_TOKEN) on every request, GET and POST alike, so this
+// carve-out never serves an unauthenticated request.
+function isWhatsAppWebhook(pathname, searchParams) {
+  return pathname === "/api/agents" && searchParams.get("channel") === "whatsapp";
+}
+
 export default async function middleware(request) {
-  const { pathname } = new URL(request.url);
+  const { pathname, searchParams } = new URL(request.url);
   if (request.method === "POST" && MACHINE_TO_MACHINE_POST_PATHS.has(pathname)) {
+    return undefined;
+  }
+  if (isWhatsAppWebhook(pathname, searchParams)) {
     return undefined;
   }
 

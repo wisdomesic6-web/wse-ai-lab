@@ -116,6 +116,15 @@ exports.handler = async function (event) {
     }
 
     if (method === "POST" && qs.channel === "whatsapp") {
+      // Meta sends no auth header on delivery (only the GET handshake carries
+      // hub.verify_token) — this path is exempt from the Basic Auth gate
+      // (os/middleware.js), so the registered webhook URL itself must include
+      // ?token=<WHATSAPP_VERIFY_TOKEN> as the shared secret.
+      const verifyToken = process.env.WHATSAPP_VERIFY_TOKEN;
+      if (!verifyToken || qs.token !== verifyToken) {
+        return json(401, { error: "Missing or invalid token." });
+      }
+
       const payload = JSON.parse(event.body || "{}");
       const rows = extractWhatsAppMessages(payload);
       for (const row of rows) {
