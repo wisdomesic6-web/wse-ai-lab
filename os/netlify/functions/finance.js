@@ -30,7 +30,9 @@ const { renderDocumentHtml, renderLetterheadHtml, qrImageUrl, bankPaymentQrData 
 // can fall back to the bank-details QR instead of breaking the document.
 async function createPaystackPaymentLink({ email, amountNaira, reference, docNumber, clientBusiness }) {
   const secretKey = process.env.PAYSTACK_SECRET_KEY;
-  if (!secretKey || !email || !(amountNaira > 0)) return null;
+  if (!secretKey) return { url: null, debug: "PAYSTACK_SECRET_KEY not set" };
+  if (!email) return { url: null, debug: "no clientEmail supplied" };
+  if (!(amountNaira > 0)) return { url: null, debug: `invalid amount: ${amountNaira}` };
   try {
     const res = await fetch("https://api.paystack.co/transaction/initialize", {
       method: "POST",
@@ -44,10 +46,10 @@ async function createPaystackPaymentLink({ email, amountNaira, reference, docNum
       }),
     });
     const body = await res.json();
-    if (!res.ok || !body.status) return null;
-    return body.data.authorization_url || null;
-  } catch {
-    return null;
+    if (!res.ok || !body.status) return { url: null, debug: `Paystack ${res.status}: ${body.message || "unknown error"}` };
+    return { url: body.data.authorization_url || null, debug: null };
+  } catch (err) {
+    return { url: null, debug: `fetch threw: ${String(err.message || err)}` };
   }
 }
 
@@ -145,11 +147,11 @@ async function generateDocument(body, rest) {
     // + PAYSTACK_SECRET_KEY); fall back to the bank details as plain
     // text if either is missing or Paystack can't be reached. Either
     // way the bank details are also spelled out in the document itself.
-    const paymentLink = await createPaystackPaymentLink({
+    const paystackResult = await createPaystackPaymentLink({
       email: clientEmail, amountNaira: total, reference: `${docNumber}-${Date.now()}`,
       docNumber, clientBusiness,
     });
-    const qrData = paymentLink || bankPaymentQrData(docNumber);
+    const qrData = paystackResult.url || bankPaymentQrData(docNumber);
     const qrImageSrc = await fetchQrDataUri(qrData);
 
     const html = renderDocumentHtml({
@@ -169,7 +171,7 @@ async function generateDocument(body, rest) {
       }),
     });
 
-    return json(201, { html, docNumber, quotationId: row.id });
+    return json(201, { html, docNumber, quotationId: row.id, paystackDebug: paystackResult.debug });
   }
 
   if (docType === "invoice") {
