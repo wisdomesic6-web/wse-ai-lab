@@ -17,11 +17,29 @@
    (Paystack is optional — without it, or without a clientEmail, a PFI's
    QR falls back to the company's bank details as plain text instead of a
    one-tap checkout link.)
+
+   proforma/invoice responses also include pdfBase64 — the same document
+   rendered to PDF via headless Chromium (lib/pdf.js), for callers that
+   need a real file to attach (e.g. an emailed receipt) rather than the
+   raw HTML. Best-effort: null if Chromium fails, html is always present.
    ═══════════════════════════════════════════════════════════ */
 
 const fs = require("fs");
 const path = require("path");
 const { renderDocumentHtml, renderLetterheadHtml, qrImageUrl, bankPaymentQrData } = require("../../lib/documents");
+const { renderPdfFromHtml } = require("../../lib/pdf");
+
+// PDF rendering is best-effort: the HTML document is already fully usable
+// on its own (it's what the OS's own UI displays), so a Chromium failure
+// here must never break document generation — just omit pdfBase64.
+async function tryRenderPdf(html) {
+  try {
+    const buf = await renderPdfFromHtml(html);
+    return buf.toString("base64");
+  } catch {
+    return null;
+  }
+}
 
 // A real Paystack checkout link, pre-filled with the invoice total, so the
 // QR opens a one-tap payment page instead of just showing account details.
@@ -107,7 +125,7 @@ const COMPANY_SITE = "https://wseailab.com";
     // letterhead (general correspondence, same header/footer graphics):
     date?, recipient?, subject?, bodyHtml?, signOffName?, signOffRole?,
   }
-    → { html, docNumber?, quotationId? }
+    → { html, docNumber?, quotationId?, pdfBase64? }  (proforma/invoice only)
 
   These are B2B documents — only the business's own name, address, phone
   and email are shown, never a personal contact name.
@@ -180,7 +198,8 @@ async function generateDocument(body, rest) {
       }),
     });
 
-    return json(201, { html, docNumber, quotationId: row.id });
+    const pdfBase64 = await tryRenderPdf(html);
+    return json(201, { html, docNumber, quotationId: row.id, pdfBase64 });
   }
 
   if (docType === "invoice") {
@@ -230,7 +249,8 @@ async function generateDocument(body, rest) {
       body: JSON.stringify({ status: "paid", linked_invoice_id: invoiceRow.id, responded_at: new Date().toISOString() }),
     });
 
-    return json(201, { html, docNumber });
+    const pdfBase64 = await tryRenderPdf(html);
+    return json(201, { html, docNumber, pdfBase64 });
   }
 
   return json(400, { error: "docType must be 'proforma', 'invoice' or 'letterhead'." });

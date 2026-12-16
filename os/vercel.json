@@ -2,5 +2,8 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
     { "source": "/.netlify/functions/:fn", "destination": "/api/:fn" }
-  ]
+  ],
+  "functions": {
+    "api/finance.js": { "memory": 1536, "maxDuration": 30 }
+  }
 }

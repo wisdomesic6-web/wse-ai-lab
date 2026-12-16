@@ -1,0 +1,8 @@
+{
+  "name": "wse-ai-lab-os",
+  "private": true,
+  "dependencies": {
+    "puppeteer-core": "26.2.0",
+    "@sparticuz/chromium-min": "158.0.1"
+  }
+}
