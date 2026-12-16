@@ -47,7 +47,9 @@ async function createPaystackPaymentLink({ email, amountNaira, reference, docNum
     });
     const body = await res.json();
     if (!res.ok || !body.status) return { url: null, debug: `Paystack ${res.status}: ${body.message || "unknown error"}` };
-    return { url: body.data.authorization_url || null, debug: null };
+    const authUrl = body.data && body.data.authorization_url;
+    if (!authUrl) return { url: null, debug: `Paystack ${res.status} OK but no authorization_url: ${JSON.stringify(body.data)}` };
+    return { url: authUrl, debug: null };
   } catch (err) {
     return { url: null, debug: `fetch threw: ${String(err.message || err)}` };
   }
