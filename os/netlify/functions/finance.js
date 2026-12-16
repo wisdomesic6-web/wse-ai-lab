@@ -34,8 +34,11 @@ const { renderPdfFromHtml } = require("../../lib/pdf");
 // here must never break document generation — just omit pdfBase64.
 async function tryRenderPdf(html) {
   try {
-    const buf = await renderPdfFromHtml(html);
-    return buf.toString("base64");
+    const bytes = await renderPdfFromHtml(html);
+    // page.pdf() returns a Uint8Array, not a Node Buffer — Uint8Array's
+    // own .toString() ignores the "base64" argument and comma-joins the
+    // decimal byte values instead, so this explicit wrap is required.
+    return Buffer.from(bytes).toString("base64");
   } catch {
     return null;
   }
