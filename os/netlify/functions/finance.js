@@ -96,8 +96,14 @@ const COMPANY_SITE = "https://wseailab.com";
     deliveryCharge?, discount?, discountReason?, note?,
     paymentMethod?, transactionId?, processedBy?,
     status?,              // 'draft'|'sent'|'pending'|'paid' — defaults by docType
-    quotationId?,         // required for docType 'invoice'; also supplies
-                           // client details when the request omits them
+    quotationId?,         // for docType 'invoice': this or sourceDocNumber is
+                           // required; also supplies client details when the
+                           // request omits them
+    sourceDocNumber?,      // for docType 'invoice': the originating PFI's
+                           // docNumber (e.g. "PFI-2026-0004"), used to look up
+                           // quotationId when the caller only has that — the
+                           // Payment Webhook correlates by this, since it's
+                           // the id Paystack's metadata carries back
     // letterhead (general correspondence, same header/footer graphics):
     date?, recipient?, subject?, bodyHtml?, signOffName?, signOffRole?,
   }
@@ -107,16 +113,17 @@ const COMPANY_SITE = "https://wseailab.com";
   and email are shown, never a personal contact name.
 
   'proforma' inserts a row into `quotations` (status 'sent') and returns
-  its new id as quotationId — pass that back when later generating the
-  matching 'invoice' so it links to the quote it came from and the
-  quote's status flips to 'paid'.
+  its new id as quotationId, and its docNumber (e.g. "PFI-2026-0004") —
+  pass either one back as quotationId or sourceDocNumber when later
+  generating the matching 'invoice' so it links to the quote it came
+  from and the quote's status flips to 'paid'.
 */
 async function generateDocument(body, rest) {
   const {
     docType, clientBusiness, clientEmail, clientPhone, clientAddress,
     items, currency = "NGN", vatRate = 0, deliveryCharge = 0,
     discount = 0, discountReason, note, paymentMethod, transactionId, processedBy,
-    status, quotationId,
+    status, quotationId, sourceDocNumber,
     recipient, subject, bodyHtml, signOffName, signOffRole, date: letterDate,
   } = body;
 
@@ -177,8 +184,13 @@ async function generateDocument(body, rest) {
   }
 
   if (docType === "invoice") {
-    if (!quotationId) return json(400, { error: "quotationId is required to generate a final invoice." });
-    const [quote] = await rest(`quotations?id=eq.${quotationId}&select=*`);
+    if (!quotationId && !sourceDocNumber) {
+      return json(400, { error: "quotationId or sourceDocNumber is required to generate a final invoice." });
+    }
+    const quoteQuery = quotationId
+      ? `quotations?id=eq.${quotationId}&select=*`
+      : `quotations?quote_number=eq.${encodeURIComponent(sourceDocNumber)}&select=*`;
+    const [quote] = await rest(quoteQuery);
     if (!quote) return json(404, { error: "Quotation not found." });
 
     const sourceItems = Array.isArray(items) && items.length ? items : quote.items;
@@ -213,7 +225,7 @@ async function generateDocument(body, rest) {
       body: JSON.stringify({ id: docNumber, client: business, amount: String(total), due: date, status: "paid", method: paymentMethod || "bank transfer" }),
     });
 
-    await rest(`quotations?id=eq.${quotationId}`, {
+    await rest(`quotations?id=eq.${quote.id}`, {
       method: "PATCH",
       body: JSON.stringify({ status: "paid", linked_invoice_id: invoiceRow.id, responded_at: new Date().toISOString() }),
     });
