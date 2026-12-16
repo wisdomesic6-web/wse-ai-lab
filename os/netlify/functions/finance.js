@@ -173,7 +173,7 @@ async function generateDocument(body, rest) {
       }),
     });
 
-    return json(201, { html, docNumber, quotationId: row.id, paystackDebug: paystackResult.debug, qrData });
+    return json(201, { html, docNumber, quotationId: row.id });
   }
 
   if (docType === "invoice") {
