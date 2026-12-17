@@ -106,11 +106,11 @@ function renderFooterBand({ footerImageBase64, footerImageFormat = "png" }) {
     return `<tr><td style="line-height:0;">${FOOTER_WAVE_SVG}</td></tr>`;
   }
   return `
-    <tr><td style="padding-top:8px;">
-      <div style="position:relative;line-height:0;">
+    <tr><td style="padding-top:6px;">
+      <div style="width:70%;margin:0 auto;position:relative;line-height:0;">
         <img src="data:image/${footerImageFormat};base64,${footerImageBase64}" alt="${COMPANY.name}" style="display:block;width:100%;height:auto;">
         <div style="position:absolute;left:30%;top:58%;width:47%;height:40%;display:flex;flex-direction:column;justify-content:center;">
-          <div style="font-size:11px;line-height:1.75;color:#ffffff;font-family:Arial,Helvetica,sans-serif;">
+          <div style="font-size:8px;line-height:1.6;color:#ffffff;font-family:Arial,Helvetica,sans-serif;">
             &#127760;&nbsp; ${COMPANY.site}<br>
             &#9993;&nbsp; ${COMPANY.email}<br>
             &#9742;&nbsp; ${COMPANY.phone}<br>
@@ -367,11 +367,11 @@ function renderDocumentHtml(opts) {
 
         <tr><td style="line-height:0;">
           ${headerSrc
-            ? `<img src="${headerSrc}" alt="${COMPANY.name} — ${COMPANY.tagline}" style="display:block;width:100%;height:auto;">`
+            ? `<div style="width:62%;margin:0 auto;line-height:0;"><img src="${headerSrc}" alt="${COMPANY.name} — ${COMPANY.tagline}" style="display:block;width:100%;height:auto;"></div>`
             : `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${NAVY};"><tr><td style="padding:28px 32px;"><span style="color:${GOLD};font-size:30px;font-family:Georgia,serif;letter-spacing:2px;">WSE LAB CONSULT</span></td></tr></table>`}
         </td></tr>
 
-        <tr><td style="padding:16px 36px 0 36px;">
+        <tr><td style="padding:10px 36px 0 36px;">
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
             <tr>
               <td width="48%" valign="top">${customerDetailsCard}</td>
