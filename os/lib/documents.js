@@ -101,16 +101,16 @@ const STANDARD_TERMS = [
 // per instruction, the registration number is not shown on any
 // customer-facing document, and the QR lives in the Payment Terms
 // section near the bottom instead, not duplicated in the footer.
-function renderFooterBand({ footerImageBase64, footerImageFormat = "png", docWidth = 760 }) {
+function renderFooterBand({ footerImageBase64, footerImageFormat = "png" }) {
   if (!footerImageBase64) {
     return `<tr><td style="line-height:0;">${FOOTER_WAVE_SVG}</td></tr>`;
   }
   return `
-    <tr><td style="padding-top:14px;">
+    <tr><td style="padding-top:8px;">
       <div style="position:relative;line-height:0;">
-        <img src="data:image/${footerImageFormat};base64,${footerImageBase64}" alt="${COMPANY.name}" width="${docWidth}" style="display:block;width:100%;max-width:${docWidth}px;height:auto;">
+        <img src="data:image/${footerImageFormat};base64,${footerImageBase64}" alt="${COMPANY.name}" style="display:block;width:100%;height:auto;">
         <div style="position:absolute;left:30%;top:58%;width:47%;height:40%;display:flex;flex-direction:column;justify-content:center;">
-          <div style="font-size:12px;line-height:1.95;color:#ffffff;font-family:Arial,Helvetica,sans-serif;">
+          <div style="font-size:11px;line-height:1.75;color:#ffffff;font-family:Arial,Helvetica,sans-serif;">
             &#127760;&nbsp; ${COMPANY.site}<br>
             &#9993;&nbsp; ${COMPANY.email}<br>
             &#9742;&nbsp; ${COMPANY.phone}<br>
@@ -179,17 +179,17 @@ function renderDocumentHtml(opts) {
 
   const itemRows = lineItems.map((i, idx) => `
     <tr>
-      <td style="padding:14px 10px;border-bottom:1px solid ${BORDER};color:${MUTED};font-size:13px;">${idx + 1}</td>
-      <td style="padding:14px 10px;border-bottom:1px solid ${BORDER};color:${INK};font-size:14px;">${escapeHtml(i.description)}</td>
-      <td style="padding:14px 10px;border-bottom:1px solid ${BORDER};color:${INK};font-size:14px;text-align:center;">${i.qty}</td>
-      <td style="padding:14px 10px;border-bottom:1px solid ${BORDER};color:${INK};font-size:14px;text-align:right;white-space:nowrap;">${formatNumber(i.unitPrice)}</td>
-      <td style="padding:14px 10px;border-bottom:1px solid ${BORDER};color:${INK};font-size:14px;font-weight:700;text-align:right;white-space:nowrap;">${formatNumber(i.qty * i.unitPrice)}</td>
+      <td style="padding:7px 8px;border-bottom:1px solid ${BORDER};color:${MUTED};font-size:11.5px;">${idx + 1}</td>
+      <td style="padding:7px 8px;border-bottom:1px solid ${BORDER};color:${INK};font-size:12.5px;">${escapeHtml(i.description)}</td>
+      <td style="padding:7px 8px;border-bottom:1px solid ${BORDER};color:${INK};font-size:12.5px;text-align:center;">${i.qty}</td>
+      <td style="padding:7px 8px;border-bottom:1px solid ${BORDER};color:${INK};font-size:12.5px;text-align:right;white-space:nowrap;">${formatNumber(i.unitPrice)}</td>
+      <td style="padding:7px 8px;border-bottom:1px solid ${BORDER};color:${INK};font-size:12.5px;font-weight:700;text-align:right;white-space:nowrap;">${formatNumber(i.qty * i.unitPrice)}</td>
     </tr>`).join("");
 
   const summaryLine = (label, value, opts2 = {}) => `
     <tr>
-      <td style="padding:7px 0;color:${INK};font-size:13px;font-weight:600;">${label}</td>
-      <td style="padding:7px 0;color:${INK};font-size:13px;text-align:right;">${value}</td>
+      <td style="padding:4px 0;color:${INK};font-size:12px;font-weight:600;">${label}</td>
+      <td style="padding:4px 0;color:${INK};font-size:12px;text-align:right;">${value}</td>
     </tr>`;
 
   const discountRow = discount > 0 ? summaryLine(escapeHtml(discountReason || "Discount"), money(discount)) : "";
@@ -215,14 +215,14 @@ function renderDocumentHtml(opts) {
   // Business-only identity: a B2B document names the business, not a
   // personal contact — no personal name is shown here, by request.
   const customerDetailsCard = `
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${PANEL_BLUE};border-radius:14px;">
-      <tr><td style="padding:20px 22px;">
-        <div style="font-size:14px;font-weight:700;color:${NAVY};margin-bottom:14px;">&#127970;&nbsp; Customer Details</div>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${PANEL_BLUE};border-radius:12px;">
+      <tr><td style="padding:12px 16px;">
+        <div style="font-size:12.5px;font-weight:700;color:${NAVY};margin-bottom:8px;">&#127970;&nbsp; Customer Details</div>
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-          <tr><td style="padding:4px 0;color:${INK};font-size:13px;width:80px;font-weight:700;vertical-align:top;">Business:</td><td style="padding:4px 0;color:${INK};font-size:13px;font-weight:700;">${escapeHtml(clientBusiness)}</td></tr>
-          ${clientAddress ? `<tr><td style="padding:4px 0;color:${INK};font-size:13px;font-weight:700;vertical-align:top;">Address:</td><td style="padding:4px 0;color:${INK};font-size:13px;">${escapeHtml(clientAddress)}</td></tr>` : ""}
-          ${clientPhone ? `<tr><td style="padding:4px 0;color:${INK};font-size:13px;font-weight:700;">Phone:</td><td style="padding:4px 0;color:${INK};font-size:13px;">${escapeHtml(clientPhone)}</td></tr>` : ""}
-          ${clientEmail ? `<tr><td style="padding:4px 0;color:${INK};font-size:13px;font-weight:700;">Email:</td><td style="padding:4px 0;color:${INK};font-size:13px;">${escapeHtml(clientEmail)}</td></tr>` : ""}
+          <tr><td style="padding:2px 0;color:${INK};font-size:12px;width:72px;font-weight:700;vertical-align:top;">Business:</td><td style="padding:2px 0;color:${INK};font-size:12px;font-weight:700;">${escapeHtml(clientBusiness)}</td></tr>
+          ${clientAddress ? `<tr><td style="padding:2px 0;color:${INK};font-size:12px;font-weight:700;vertical-align:top;">Address:</td><td style="padding:2px 0;color:${INK};font-size:12px;">${escapeHtml(clientAddress)}</td></tr>` : ""}
+          ${clientPhone ? `<tr><td style="padding:2px 0;color:${INK};font-size:12px;font-weight:700;">Phone:</td><td style="padding:2px 0;color:${INK};font-size:12px;">${escapeHtml(clientPhone)}</td></tr>` : ""}
+          ${clientEmail ? `<tr><td style="padding:2px 0;color:${INK};font-size:12px;font-weight:700;">Email:</td><td style="padding:2px 0;color:${INK};font-size:12px;">${escapeHtml(clientEmail)}</td></tr>` : ""}
         </table>
       </td></tr>
     </table>`;
@@ -230,20 +230,20 @@ function renderDocumentHtml(opts) {
   const docTitleCard = `
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
       <tr>
-        <td width="34" valign="top">
-          <div style="width:34px;height:34px;border-radius:8px;background:${NAVY};text-align:center;line-height:34px;font-size:16px;">&#128196;</div>
+        <td width="28" valign="top">
+          <div style="width:28px;height:28px;border-radius:7px;background:${NAVY};text-align:center;line-height:28px;font-size:13px;">&#128196;</div>
         </td>
-        <td style="padding-left:10px;">
-          <div style="font-size:24px;font-weight:800;color:${NAVY};letter-spacing:0.5px;line-height:1.1;">${title}</div>
-          <div style="font-size:10.5px;font-weight:700;color:${MUTED};letter-spacing:1.5px;margin-top:2px;">${subtitle}</div>
+        <td style="padding-left:8px;">
+          <div style="font-size:19px;font-weight:800;color:${NAVY};letter-spacing:0.5px;line-height:1.1;">${title}</div>
+          <div style="font-size:9.5px;font-weight:700;color:${MUTED};letter-spacing:1.5px;margin-top:1px;">${subtitle}</div>
         </td>
       </tr>
     </table>
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${PANEL_GOLD};border-radius:12px;margin-top:14px;">
-      <tr><td style="padding:14px 18px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${PANEL_GOLD};border-radius:10px;margin-top:8px;">
+      <tr><td style="padding:9px 16px;">
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-          <tr><td style="padding:3px 0;color:${MUTED};font-size:12px;">${isReceipt ? "Receipt No." : "Document No."}</td><td style="padding:3px 0;color:${INK};font-size:13px;font-weight:700;text-align:right;">${escapeHtml(docNumber)}</td></tr>
-          <tr><td style="padding:3px 0;color:${MUTED};font-size:12px;">Date</td><td style="padding:3px 0;color:${INK};font-size:13px;text-align:right;">${escapeHtml(date)}</td></tr>
+          <tr><td style="padding:2px 0;color:${MUTED};font-size:11px;">${isReceipt ? "Receipt No." : "Document No."}</td><td style="padding:2px 0;color:${INK};font-size:12px;font-weight:700;text-align:right;">${escapeHtml(docNumber)}</td></tr>
+          <tr><td style="padding:2px 0;color:${MUTED};font-size:11px;">Date</td><td style="padding:2px 0;color:${INK};font-size:12px;text-align:right;">${escapeHtml(date)}</td></tr>
           ${statusRow}
         </table>
       </td></tr>
@@ -252,15 +252,15 @@ function renderDocumentHtml(opts) {
   // Left panel under the item table: receipts get the green confirmation card;
   // a PFI gets nothing here at all — intentionally blank until it is paid.
   const paymentStatusCard = isReceipt
-    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${PANEL_GREEN};border-radius:14px;height:100%;">
-        <tr><td style="padding:22px;vertical-align:middle;">
+    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${PANEL_GREEN};border-radius:12px;height:100%;">
+        <tr><td style="padding:14px;vertical-align:middle;">
           <table role="presentation" cellpadding="0" cellspacing="0"><tr>
-            <td style="width:46px;">
-              <div style="width:40px;height:40px;border-radius:50%;background:${SUCCESS};color:#fff;text-align:center;line-height:40px;font-size:20px;">&#10003;</div>
+            <td style="width:38px;">
+              <div style="width:32px;height:32px;border-radius:50%;background:${SUCCESS};color:#fff;text-align:center;line-height:32px;font-size:16px;">&#10003;</div>
             </td>
-            <td style="padding-left:14px;">
-              <div style="font-size:16px;font-weight:800;color:${INK};">Payment Successful!</div>
-              <div style="font-size:12.5px;color:${MUTED};margin-top:3px;">Thank you for choosing ${COMPANY.name}.</div>
+            <td style="padding-left:10px;">
+              <div style="font-size:14px;font-weight:800;color:${INK};">Payment Successful!</div>
+              <div style="font-size:11.5px;color:${MUTED};margin-top:2px;">Thank you for choosing ${COMPANY.name}.</div>
             </td>
           </tr></table>
         </td></tr>
@@ -268,8 +268,8 @@ function renderDocumentHtml(opts) {
     : "";
 
   const summaryCard = `
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${PANEL_GREY};border-radius:14px;overflow:hidden;">
-      <tr><td style="padding:18px 22px 4px 22px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${PANEL_GREY};border-radius:12px;overflow:hidden;">
+      <tr><td style="padding:10px 16px 2px 16px;">
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
           ${summaryLine("Subtotal:", money(subtotal))}
           ${vatRow}
@@ -277,24 +277,24 @@ function renderDocumentHtml(opts) {
           ${discountRow}
         </table>
       </td></tr>
-      <tr><td style="background:${NAVY};border-radius:0 0 14px 14px;padding:16px 22px;">
+      <tr><td style="background:${NAVY};border-radius:0 0 12px 12px;padding:10px 16px;">
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
           <tr>
-            <td style="color:#fff;font-size:14px;font-weight:700;">Total Amount:</td>
-            <td style="color:${GOLD};font-size:16px;font-weight:800;text-align:right;">${money(total)}</td>
+            <td style="color:#fff;font-size:13px;font-weight:700;">Total Amount:</td>
+            <td style="color:${GOLD};font-size:14px;font-weight:800;text-align:right;">${money(total)}</td>
           </tr>
         </table>
       </td></tr>
     </table>`;
 
   const transactionCard = (isReceipt && (paymentMethod || transactionId || processedBy)) ? `
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#ffffff;border:1px solid ${BORDER};border-radius:14px;height:100%;">
-      <tr><td style="padding:18px 20px;">
-        <div style="font-size:13px;font-weight:700;color:${NAVY};margin-bottom:10px;">&#128202;&nbsp; Transaction Details</div>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#ffffff;border:1px solid ${BORDER};border-radius:12px;height:100%;">
+      <tr><td style="padding:12px 16px;">
+        <div style="font-size:12px;font-weight:700;color:${NAVY};margin-bottom:6px;">&#128202;&nbsp; Transaction Details</div>
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-          ${paymentMethod ? `<tr><td style="padding:3px 0;color:${MUTED};font-size:11px;">Payment Method:</td></tr><tr><td style="padding:0 0 8px 0;color:${INK};font-size:13px;font-weight:600;">${escapeHtml(paymentMethod)}</td></tr>` : ""}
-          ${transactionId ? `<tr><td style="padding:3px 0;color:${MUTED};font-size:11px;">Transaction ID:</td></tr><tr><td style="padding:0 0 8px 0;color:${INK};font-size:13px;font-weight:600;">${escapeHtml(transactionId)}</td></tr>` : ""}
-          ${processedBy ? `<tr><td style="padding:3px 0;color:${MUTED};font-size:11px;">Processed By:</td></tr><tr><td style="padding:0;color:${INK};font-size:13px;font-weight:600;">${escapeHtml(processedBy)}</td></tr>` : ""}
+          ${paymentMethod ? `<tr><td style="padding:2px 0;color:${MUTED};font-size:10px;">Payment Method:</td></tr><tr><td style="padding:0 0 5px 0;color:${INK};font-size:12px;font-weight:600;">${escapeHtml(paymentMethod)}</td></tr>` : ""}
+          ${transactionId ? `<tr><td style="padding:2px 0;color:${MUTED};font-size:10px;">Transaction ID:</td></tr><tr><td style="padding:0 0 5px 0;color:${INK};font-size:12px;font-weight:600;">${escapeHtml(transactionId)}</td></tr>` : ""}
+          ${processedBy ? `<tr><td style="padding:2px 0;color:${MUTED};font-size:10px;">Processed By:</td></tr><tr><td style="padding:0;color:${INK};font-size:12px;font-weight:600;">${escapeHtml(processedBy)}</td></tr>` : ""}
         </table>
       </td></tr>
     </table>` : "";
@@ -311,7 +311,7 @@ function renderDocumentHtml(opts) {
   // instructions. Only relevant before money has moved, so it's left off
   // a receipt (already paid).
   const bankDetailsBlock = !isReceipt ? `
-    <div style="margin-top:12px;padding-top:12px;border-top:1px solid ${BORDER};font-size:12.5px;color:${INK};line-height:1.7;">
+    <div style="margin-top:6px;padding-top:6px;border-top:1px solid ${BORDER};font-size:11px;color:${INK};line-height:1.4;">
       <span style="font-weight:700;color:${NAVY};">Bank Transfer Details:</span><br>
       ${BANK.accountName} &middot; ${BANK.bankName} &middot; Acct No: ${BANK.accountNumber}
     </div>` : "";
@@ -321,25 +321,25 @@ function renderDocumentHtml(opts) {
   // the user's own feedback was that only the note existed and it was being
   // mistaken for "terms", which it never was.
   const termsListBlock = !isReceipt ? `
-    <ol style="margin:${note ? "8px" : "0"} 0 0 18px;padding:0;color:${MUTED};font-size:12.5px;line-height:1.75;">
+    <ol style="margin:${note ? "5px" : "0"} 0 0 16px;padding:0;color:${MUTED};font-size:10.5px;line-height:1.4;">
       ${STANDARD_TERMS.map(t => `<li>${escapeHtml(t)}</li>`).join("")}
     </ol>` : "";
 
   const paymentTermsSection = (note || qrUrl || !isReceipt) ? `
-    <tr><td style="padding:24px 36px 0 36px;">
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${PANEL_GREY};border-radius:14px;">
-        <tr><td style="padding:20px 22px;">
-          <div style="font-size:12.5px;font-weight:700;color:${NAVY};letter-spacing:0.5px;margin-bottom:10px;">PAYMENT TERMS &amp; ADDITIONAL INFORMATION</div>
+    <tr><td style="padding:14px 36px 0 36px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${PANEL_GREY};border-radius:12px;">
+        <tr><td style="padding:12px 16px;">
+          <div style="font-size:11px;font-weight:700;color:${NAVY};letter-spacing:0.5px;margin-bottom:6px;">PAYMENT TERMS &amp; ADDITIONAL INFORMATION</div>
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
             <tr>
-              <td valign="middle" style="color:${INK};font-size:13px;line-height:1.6;">
+              <td valign="middle" style="color:${INK};font-size:11.5px;line-height:1.4;">
                 ${note ? escapeHtml(note) : ""}
                 ${termsListBlock}
                 ${bankDetailsBlock}
               </td>
-              ${qrUrl ? `<td width="90" valign="top" style="text-align:center;padding-left:16px;padding-top:4px;">
-                <img src="${qrUrl}" width="80" height="80" alt="Payment QR code" style="display:block;margin:0 auto 6px auto;border-radius:6px;">
-                <div style="font-size:9.5px;color:${MUTED};">Scan to Pay</div>
+              ${qrUrl ? `<td width="70" valign="top" style="text-align:center;padding-left:14px;padding-top:2px;">
+                <img src="${qrUrl}" width="62" height="62" alt="Payment QR code" style="display:block;margin:0 auto 4px auto;border-radius:5px;">
+                <div style="font-size:8.5px;color:${MUTED};">Scan to Pay</div>
               </td>` : ""}
             </tr>
           </table>
@@ -363,15 +363,15 @@ function renderDocumentHtml(opts) {
 <body style="margin:0;padding:0;background:#ffffff;font-family:Arial,Helvetica,sans-serif;">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#ffffff;">
     <tr><td align="center">
-      <table role="presentation" width="760" cellpadding="0" cellspacing="0" style="background:#ffffff;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#ffffff;">
 
         <tr><td style="line-height:0;">
           ${headerSrc
-            ? `<img src="${headerSrc}" alt="${COMPANY.name} — ${COMPANY.tagline}" width="760" style="display:block;width:100%;max-width:760px;height:auto;">`
+            ? `<img src="${headerSrc}" alt="${COMPANY.name} — ${COMPANY.tagline}" style="display:block;width:100%;height:auto;">`
             : `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${NAVY};"><tr><td style="padding:28px 32px;"><span style="color:${GOLD};font-size:30px;font-family:Georgia,serif;letter-spacing:2px;">WSE LAB CONSULT</span></td></tr></table>`}
         </td></tr>
 
-        <tr><td style="padding:30px 36px 0 36px;">
+        <tr><td style="padding:16px 36px 0 36px;">
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
             <tr>
               <td width="48%" valign="top">${customerDetailsCard}</td>
@@ -381,20 +381,20 @@ function renderDocumentHtml(opts) {
           </table>
         </td></tr>
 
-        <tr><td style="padding:24px 36px 0 36px;">
+        <tr><td style="padding:12px 36px 0 36px;">
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">
             <tr style="background:${NAVY};">
-              <td style="padding:12px 10px;color:#fff;font-size:12px;font-weight:700;">#</td>
-              <td style="padding:12px 10px;color:#fff;font-size:12px;font-weight:700;">Description</td>
-              <td style="padding:12px 10px;color:#fff;font-size:12px;font-weight:700;text-align:center;">Qty</td>
-              <td style="padding:12px 10px;color:#fff;font-size:12px;font-weight:700;text-align:right;">Unit Price (${symbol.trim()})</td>
-              <td style="padding:12px 10px;color:#fff;font-size:12px;font-weight:700;text-align:right;">Amount (${symbol.trim()})</td>
+              <td style="padding:7px 8px;color:#fff;font-size:10.5px;font-weight:700;">#</td>
+              <td style="padding:7px 8px;color:#fff;font-size:10.5px;font-weight:700;">Description</td>
+              <td style="padding:7px 8px;color:#fff;font-size:10.5px;font-weight:700;text-align:center;">Qty</td>
+              <td style="padding:7px 8px;color:#fff;font-size:10.5px;font-weight:700;text-align:right;">Unit Price (${symbol.trim()})</td>
+              <td style="padding:7px 8px;color:#fff;font-size:10.5px;font-weight:700;text-align:right;">Amount (${symbol.trim()})</td>
             </tr>
             ${itemRows}
           </table>
         </td></tr>
 
-        <tr><td style="padding:24px 36px 0 36px;">
+        <tr><td style="padding:12px 36px 0 36px;">
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
             <tr>
               <td width="48%" valign="top">${paymentStatusCard}</td>
@@ -405,7 +405,7 @@ function renderDocumentHtml(opts) {
         </td></tr>
 
         ${bottomRowCards.length ? `
-        <tr><td style="padding:24px 36px 0 36px;">
+        <tr><td style="padding:12px 36px 0 36px;">
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
             <tr>
               ${bottomRowCards.map((c, i) => `<td width="${Math.floor(100 / bottomRowCards.length)}%" valign="top" style="${i > 0 ? "padding-left:16px;" : ""}">${c}</td>`).join("")}
@@ -467,11 +467,11 @@ function renderLetterheadHtml(opts = {}) {
 <body style="margin:0;padding:0;background:#ffffff;font-family:Arial,Helvetica,sans-serif;">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#ffffff;">
     <tr><td align="center">
-      <table role="presentation" width="760" cellpadding="0" cellspacing="0" style="background:#ffffff;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#ffffff;">
 
         <tr><td style="line-height:0;">
           ${headerSrc
-            ? `<img src="${headerSrc}" alt="${COMPANY.name} — ${COMPANY.tagline}" width="760" style="display:block;width:100%;max-width:760px;height:auto;">`
+            ? `<img src="${headerSrc}" alt="${COMPANY.name} — ${COMPANY.tagline}" style="display:block;width:100%;height:auto;">`
             : `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${NAVY};"><tr><td style="padding:28px 32px;"><span style="color:${GOLD};font-size:30px;font-family:Georgia,serif;letter-spacing:2px;">WSE LAB CONSULT</span></td></tr></table>`}
         </td></tr>
 
