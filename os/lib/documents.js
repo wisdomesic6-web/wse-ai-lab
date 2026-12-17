@@ -107,7 +107,7 @@ function renderFooterBand({ footerImageBase64, footerImageFormat = "png" }) {
   }
   return `
     <tr><td style="padding-top:6px;">
-      <div style="width:70%;margin:0 auto;position:relative;line-height:0;">
+      <div style="position:relative;line-height:0;">
         <img src="data:image/${footerImageFormat};base64,${footerImageBase64}" alt="${COMPANY.name}" style="display:block;width:100%;height:auto;">
         <div style="position:absolute;left:30%;top:58%;width:47%;height:40%;display:flex;flex-direction:column;justify-content:center;">
           <div style="font-size:8px;line-height:1.6;color:#ffffff;font-family:Arial,Helvetica,sans-serif;">
@@ -367,7 +367,7 @@ function renderDocumentHtml(opts) {
 
         <tr><td style="line-height:0;">
           ${headerSrc
-            ? `<div style="width:62%;margin:0 auto;line-height:0;"><img src="${headerSrc}" alt="${COMPANY.name} — ${COMPANY.tagline}" style="display:block;width:100%;height:auto;"></div>`
+            ? `<img src="${headerSrc}" alt="${COMPANY.name} — ${COMPANY.tagline}" style="display:block;width:100%;height:auto;">`
             : `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${NAVY};"><tr><td style="padding:28px 32px;"><span style="color:${GOLD};font-size:30px;font-family:Georgia,serif;letter-spacing:2px;">WSE LAB CONSULT</span></td></tr></table>`}
         </td></tr>
 
